@@ -19,7 +19,7 @@ button,input,select{font:inherit}
 button{cursor:pointer;color:white}
 .hidden{display:none!important}
 .app{max-width:620px;margin:auto;padding:16px 14px 45px}
-.top{display:flex;justify-content:space-between;align-items:center;margin:8px 3px 16px}
+.top{display:flex;justify-content:space-between;align-items:center;margin:8px 3px 16px;gap:8px}
 .logo{font-size:24px;font-weight:900;letter-spacing:1px}
 .logo span,.loginLogo span{color:var(--red)}
 .sub{font-size:9px;letter-spacing:3px;color:var(--muted);margin-top:4px}
@@ -64,22 +64,7 @@ button{cursor:pointer;color:white}
 .scanning{animation:scanGlow .8s infinite alternate}
 @keyframes scanPulse{from{transform:scale(.9);opacity:.55}to{transform:scale(1.1);opacity:1}}
 @keyframes scanGlow{from{filter:brightness(.85)}to{filter:brightness(1.4)}}
-.msg{font-size:11px;text-align:center;margin-top:12px;color:var(--green);min-height:15px}
-.calendar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.day{min-width:0;position:relative;padding:11px 8px;border-radius:16px;background:linear-gradient(145deg,#211E37,#111B2D);border:1px solid #46405F;min-height:105px}
-.day.done{border-color:#29F0AE80;background:linear-gradient(145deg,#123D38,#14283B)}
-.day.pending{border-color:#FFB15E;background:linear-gradient(145deg,#432C19,#211B30)}
-.day.today{box-shadow:inset 0 0 0 1px var(--purple),0 0 12px #A66CFF25}
-.weekday{font-size:9px;color:var(--cyan);font-weight:900;letter-spacing:1px}
-.number{font-size:24px;font-weight:900;margin:5px 0}
-.paylabel{font-size:8px;color:var(--muted);letter-spacing:1px}
-.pay{font-size:12px;font-weight:900;color:var(--green);margin-top:3px;overflow-wrap:anywhere}
-.mark{position:absolute;right:8px;top:8px;color:var(--green);font-size:12px}
-.day.pending .mark{color:var(--orange)}
-.totalBox{margin-top:13px;border:1px solid #A66CFF75;border-radius:18px;background:linear-gradient(120deg,#38172E,#183458,#34204D);padding:17px}
-.totalBox small{font-size:10px;color:#E1D5FF;letter-spacing:1px;font-weight:800}
-.totalBox strong{display:block;font-size:27px;color:var(--green);margin-top:8px}
-.legend{display:flex;gap:13px;flex-wrap:wrap;margin:12px 3px;color:var(--muted);font-size:9px}
+.msg{font-size:11px;text-align:center;margin-top:12px;color:var(--green);min-height:15px;overflow-wrap:anywhere}
 .tabs{display:flex;gap:8px;margin:0 0 15px}
 .tab{flex:1;border:1px solid var(--line);background:#151528;color:#B4B0CD;border-radius:12px;padding:13px 5px;font-size:10px;font-weight:900}
 .tab.active{background:linear-gradient(110deg,#3A193B,#173D70);border-color:#B58AFF;color:#FF85B4;box-shadow:0 0 15px #8D48D933}
@@ -92,6 +77,7 @@ button{cursor:pointer;color:white}
 .editBtn{background:#24345C;color:var(--cyan);border:1px solid #42668D;border-radius:9px;padding:9px 12px;font-size:10px;font-weight:900;margin-top:10px}
 .primary{width:100%;border:0;border-radius:13px;padding:15px;background:linear-gradient(110deg,#FF365F,#9B4DDA,#287BFF);color:white;font-weight:900;box-shadow:0 5px 20px #713DFF35}
 .secondary{width:100%;border:1px solid #66518F;border-radius:13px;padding:14px;background:#252044;color:#D6C4FF;font-weight:900}
+.logout{border:1px solid #FF547866;background:#391B31;color:#FF91AA;border-radius:11px;padding:9px 12px;font-size:9px;font-weight:900}
 .login{max-width:410px;margin:9vh auto;padding:24px}
 .loginLogo{text-align:center;font-size:30px;font-weight:900;letter-spacing:1px}
 .loginDesc{text-align:center;color:var(--muted);font-size:9px;letter-spacing:2px;margin:8px 0 20px}
@@ -104,7 +90,8 @@ button{cursor:pointer;color:white}
 .autoPreview{background:linear-gradient(120deg,#35172E,#172E50);border:1px solid #A66CFF70;border-radius:13px;padding:12px;margin:0 0 14px;font-size:11px;color:#D7C7F5}
 .autoPreview strong{display:block;color:var(--green);font-size:15px;margin-top:5px}
 .empty{text-align:center;padding:25px;color:var(--muted);font-size:11px}
-@media(max-width:370px){.calendar{gap:6px}.day{padding:9px 6px}.number{font-size:21px}.pay{font-size:10px}.app{padding-left:11px;padding-right:11px}.clockTime{font-size:29px}}
+button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:370px){.number{font-size:21px}.app{padding-left:11px;padding-right:11px}.clockTime{font-size:29px}.name{font-size:22px}}
 </style>
 </head>
 <body>
@@ -127,13 +114,21 @@ button{cursor:pointer;color:white}
 
 <div id="mainScreen" class="app hidden">
  <div class="top">
-  <div><div class="logo">PASINDU<span>.</span></div><div class="sub">ATTENDANCE MANAGEMENT</div></div>
-  <div class="live"><i class="dot"></i>LIVE SYSTEM</div>
+  <div>
+   <div class="logo">PASINDU<span>.</span></div>
+   <div class="sub">ATTENDANCE MANAGEMENT</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:7px">
+   <div class="live"><i class="dot"></i>LIVE SYSTEM</div>
+   <button class="logout" onclick="logout()">LOG OUT</button>
+  </div>
  </div>
+
  <div class="tabs">
   <button class="tab active" id="myTab" onclick="showTab('mine')">MY ATTENDANCE</button>
   <button class="tab hidden" id="adminTab" onclick="showTab('admin')">♙ ADMIN PANEL</button>
  </div>
+
  <div id="mineView">
   <div class="panel">
    <div class="welcome">WELCOME BACK</div>
@@ -144,23 +139,28 @@ button{cursor:pointer;color:white}
     <div class="clockDate" id="dashboardClockDate">SRI LANKA TIME</div>
    </div>
   </div>
+
   <div class="hero">
    <small>PERIOD TOTAL EARNINGS</small>
    <div class="heroAmount" id="periodTotal">Rs. 0</div>
    <div class="heroFoot" id="periodLabel">Days 01 – 15</div>
   </div>
+
   <div class="monthRow">
    <label>SELECT MONTH</label>
    <input type="month" id="myMonth" class="field" onchange="changeMyMonth()">
   </div>
+
   <div class="periods">
    <button class="period active" id="p1" onclick="setPeriod(1)">01 – 15</button>
    <button class="period" id="p2" onclick="setPeriod(2)">16 – END</button>
   </div>
+
   <div class="stats">
    <div class="stat"><small>TOTAL SHIFTS</small><strong class="cyan" id="shiftTotal">0</strong></div>
    <div class="stat"><small>WORKING DAYS</small><strong class="purple" id="dayTotal">0</strong></div>
   </div>
+
   <div class="section">ATTENDANCE ACTIONS</div>
   <div class="panel">
    <div class="meta">Touch fingerprint to mark attendance</div>
@@ -184,18 +184,11 @@ button{cursor:pointer;color:white}
    </div>
    <div id="punchMsg" class="msg"></div>
   </div>
-  <div class="section">15 DAY ATTENDANCE CALENDAR</div>
-  <div class="panel">
-   <div class="calendar" id="calendar"></div>
-   <div class="legend"><span>🟢 Attendance completed</span><span>🟠 Pending</span><span>○ No attendance</span></div>
-   <div class="totalBox">
-    <small id="calendarTotalLabel">01 – 15 PERIOD TOTAL</small>
-    <strong id="calendarTotal">Rs. 0</strong>
-   </div>
-  </div>
+
   <div class="section">ATTENDANCE HISTORY</div>
   <div id="records"></div>
  </div>
+
  <div id="adminView" class="hidden">
   <div class="adminHeading">✦ ADMIN CONTROL PANEL</div>
   <div class="panel">
@@ -226,12 +219,18 @@ button{cursor:pointer;color:white}
   <div class="modalTitle">＋ ADD PAST ATTENDANCE</div>
   <div class="label">SELECT STAFF MEMBER</div>
   <select id="addStaff" class="field">
-   <option value="3108">Banusha · Manager</option><option value="3826">Pasindu · Manager</option>
-   <option value="3750">Sajith · Cashier</option><option value="3722">Dilki · Cashier</option><option value="3869">Orshani · Cashier</option>
+   <option value="3108">Banusha · Manager</option>
+   <option value="3826">Pasindu · Manager</option>
+   <option value="3750">Sajith · Cashier</option>
+   <option value="3722">Dilki · Cashier</option>
+   <option value="3869">Orshani · Cashier</option>
   </select>
-  <div class="label">WORK DATE (IN DATE)</div><input id="addDate" class="field" type="date">
-  <div class="label">IN TIME</div><input id="addIn" class="field" type="time">
-  <div class="label">OUT TIME</div><input id="addOut" class="field" type="time">
+  <div class="label">WORK DATE (IN DATE)</div>
+  <input id="addDate" class="field" type="date">
+  <div class="label">IN TIME</div>
+  <input id="addIn" class="field" type="time">
+  <div class="label">OUT TIME</div>
+  <input id="addOut" class="field" type="time">
   <div class="autoPreview">AUTOMATIC SHIFT & SALARY<strong id="addPreview">Enter IN and OUT times</strong></div>
   <button class="primary" id="addSaveBtn" onclick="saveAdd()">SAVE ATTENDANCE</button>
   <button class="tab" style="width:100%;margin-top:9px" onclick="closeAdd()">CANCEL</button>
@@ -243,10 +242,14 @@ button{cursor:pointer;color:white}
  <div class="modalBox">
   <div class="modalTitle">EDIT STAFF ATTENDANCE</div>
   <input type="hidden" id="editRow">
-  <div class="label">STAFF</div><input id="editName" class="field" disabled>
-  <div class="label">WORK DATE (IN DATE)</div><input id="editDate" class="field" type="date">
-  <div class="label">IN TIME</div><input id="editIn" class="field" type="time">
-  <div class="label">OUT TIME</div><input id="editOut" class="field" type="time">
+  <div class="label">STAFF</div>
+  <input id="editName" class="field" disabled>
+  <div class="label">WORK DATE (IN DATE)</div>
+  <input id="editDate" class="field" type="date">
+  <div class="label">IN TIME</div>
+  <input id="editIn" class="field" type="time">
+  <div class="label">OUT TIME</div>
+  <input id="editOut" class="field" type="time">
   <button class="primary" onclick="saveEdit()">SAVE CHANGES</button>
   <button class="tab" style="width:100%;margin-top:9px" onclick="closeEdit()">CANCEL</button>
   <div id="editMsg" class="msg"></div>
@@ -266,25 +269,36 @@ function localMonth(){
 function localDate(){
  return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Colombo'}).format(new Date());
 }
-function money(n){return 'Rs. '+Number(n||0).toLocaleString('en-LK')}
+function money(n){
+ return 'Rs. '+Number(n||0).toLocaleString('en-LK');
+}
 function escapeHtml(v){
  return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+
 function updateLiveClock(){
  const now=new Date();
  const time=now.toLocaleTimeString('en-GB',{timeZone:'Asia/Colombo',hour12:false});
  const date=now.toLocaleDateString('en-LK',{timeZone:'Asia/Colombo',weekday:'long',year:'numeric',month:'long',day:'numeric'});
- ['loginClock','dashboardClock'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=time});
- ['loginClockDate','dashboardClockDate'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=date});
+ ['loginClock','dashboardClock'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el)el.textContent=time;
+ });
+ ['loginClockDate','dashboardClockDate'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el)el.textContent=date;
+ });
 }
-updateLiveClock();setInterval(updateLiveClock,1000);
+updateLiveClock();
+setInterval(updateLiveClock,1000);
 
-/* JSONP CONNECTION */
+/* JSONP API CONNECTION */
 function api(data){
  return new Promise((resolve,reject)=>{
   const cb='pasinduCallback_'+Date.now()+'_'+Math.floor(Math.random()*100000);
   const script=document.createElement('script');
   let finished=false;
+
   const timer=setTimeout(()=>{
    cleanup();
    reject(new Error('Connection timeout. Check Apps Script deployment access.'));
@@ -320,104 +334,56 @@ function api(data){
    cleanup();
    reject(new Error('Server connection failed. Check internet and Apps Script deployment.'));
   };
+
   script.src=API_URL+
    '?payload='+encodeURIComponent(JSON.stringify(data))+
    '&callback='+encodeURIComponent(cb)+
    '&_='+Date.now();
+
   document.head.appendChild(script);
  });
 }
 
-/* RESPONSE COMPATIBILITY */
-function unwrapResponse(response){
- let r=response;
- for(let i=0;i<3;i++){
-  if(!r||typeof r!=='object')break;
-  if(r.data&&typeof r.data==='object')r=r.data;
-  else if(r.result&&typeof r.result==='object')r=r.result;
-  else if(r.response&&typeof r.response==='object')r=r.response;
-  else break;
- }
- return r||{};
+function responseOK(r){
+ return !!(r&&r.ok===true);
 }
-function getLoginUser(response){
- const r=unwrapResponse(response);
- let user=r.user||r.staff||r.employee||r.profile||r.account||
-          response.user||response.staff||response.employee||
-          response.profile||response.account||null;
-
- if(!user&&(
-  r.name||r.fullName||r.employeeName||r.staffName||
-  r.position||r.role||r.employeeId||r.staffId
-  ))user=r;
-
- if(!user||typeof user!=='object')return null;
-
- const id=user.id??user.employeeId??user.staffId??user.empId??user.number??'';
- const name=user.name??user.fullName??user.employeeName??user.staffName??user.displayName??'';
- const position=user.position??user.jobTitle??user.designation??user.role??'Staff';
- const adminValue=user.admin??user.isAdmin??user.is_admin??user.adminAccess??user.isAdminUser??false;
- const admin=adminValue===true||adminValue===1||
-  String(adminValue).toLowerCase()==='true'||
-  String(adminValue).toLowerCase()==='yes'||
-  String(user.role||'').toLowerCase()==='admin';
-
- return { ...user,id:String(id),name:String(name||'Staff'),position:String(position),admin };
-}
-function getLoginToken(response){
- const r=unwrapResponse(response);
- const session=r.session&&typeof r.session==='object'?r.session:{};
- const auth=r.auth&&typeof r.auth==='object'?r.auth:{};
- return r.token||r.sessionToken||r.authToken||r.accessToken||
-        r.session_id||r.sessionId||r.key||
-        session.token||session.sessionToken||session.id||
-        auth.token||auth.accessToken||
-        response.token||response.sessionToken||response.authToken||
-        response.accessToken||'';
-}
-function responseOK(response){
- const r=unwrapResponse(response);
- if(r.ok===true||r.success===true||r.status==='success')return true;
- if(response.ok===true||response.success===true||response.status==='success')return true;
- return false;
-}
-function responseError(response,fallback){
- const r=unwrapResponse(response);
- return r.error||r.message||r.msg||
-        response.error||response.message||fallback;
+function responseError(r,fallback){
+ return r&&(r.error||r.message)||fallback;
 }
 
 /* LOGIN */
 async function login(){
  const id=document.getElementById('loginId').value.trim();
  const password=document.getElementById('loginPassword').value.trim();
- const msg=document.getElementById('loginMsg'),btn=document.getElementById('loginBtn');
- if(!id||!password){msg.textContent='Enter employee number and password';return}
- btn.disabled=true;btn.textContent='CHECKING...';msg.textContent='Connecting...';
+ const msg=document.getElementById('loginMsg');
+ const btn=document.getElementById('loginBtn');
+
+ if(!id||!password){
+  msg.textContent='Enter employee number and password';
+  return;
+ }
+
+ btn.disabled=true;
+ btn.textContent='CHECKING...';
+ msg.textContent='Connecting...';
 
  try{
-  const response=await api({action:'login',id,password});
-  const r=unwrapResponse(response);
+  const response=await api({action:'login',id:id,password:password});
 
   if(!responseOK(response)){
    throw new Error(responseError(response,'Login failed. Check employee number and password.'));
   }
 
-  const user=getLoginUser(response);
-  const token=getLoginToken(response);
-
-  if(!user){
-   throw new Error('Login accepted, but employee details were not returned by the server.');
-  }
-  if(!token){
-   throw new Error('Login accepted, but session token was not returned. The backend login response must include a token.');
+  if(!response.user||!response.token){
+   throw new Error('Login response is missing user details or session token.');
   }
 
-  current=user;
-  sessionToken=String(token);
+  current=response.user;
+  sessionToken=String(response.token);
 
   sessionStorage.setItem('pasinduStaff',JSON.stringify(current));
   sessionStorage.setItem('pasinduToken',sessionToken);
+
   openApp();
 
  }catch(e){
@@ -427,28 +393,45 @@ async function login(){
   btn.textContent='LOGIN TO SYSTEM →';
  }
 }
-document.getElementById('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
-document.getElementById('loginId').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('loginPassword').focus()});
+
+document.getElementById('loginPassword').addEventListener('keydown',e=>{
+ if(e.key==='Enter')login();
+});
+document.getElementById('loginId').addEventListener('keydown',e=>{
+ if(e.key==='Enter')document.getElementById('loginPassword').focus();
+});
 
 function openApp(){
  if(!current||!sessionToken)return;
+
  document.getElementById('loginScreen').classList.add('hidden');
  document.getElementById('mainScreen').classList.remove('hidden');
+
  document.getElementById('staffName').textContent=current.name||'Staff';
  document.getElementById('staffMeta').textContent=(current.position||'Staff')+' · Employee '+(current.id||'');
+
  document.getElementById('myMonth').value=currentMonth;
  document.getElementById('adminMonth').value=currentMonth;
  document.getElementById('adminTab').classList.toggle('hidden',!current.admin);
- loadMine();showTab('mine');
+
+ showTab('mine');
+ loadMine();
 }
+
 function logout(){
  sessionStorage.removeItem('pasinduStaff');
  sessionStorage.removeItem('pasinduToken');
- current=null;sessionToken='';myRows=[];adminRows=[];
+
+ current=null;
+ sessionToken='';
+ myRows=[];
+ adminRows=[];
+
  document.getElementById('mainScreen').classList.add('hidden');
  document.getElementById('loginScreen').classList.remove('hidden');
  document.getElementById('loginPassword').value='';
  document.getElementById('loginMsg').textContent='';
+ document.getElementById('punchMsg').textContent='';
 }
 
 /* MY ATTENDANCE */
@@ -456,125 +439,190 @@ function changeMyMonth(){
  currentMonth=document.getElementById('myMonth').value;
  if(currentMonth)loadMine();
 }
+
 function setPeriod(n){
  selectedPeriod=n;
  document.getElementById('p1').classList.toggle('active',n===1);
  document.getElementById('p2').classList.toggle('active',n===2);
  renderMine();
 }
-async function loadMine(){
- if(!current)return;
- try{
-  const response=await api({action:'records',token:sessionToken,month:currentMonth});
-  const r=unwrapResponse(response);
-  if(!responseOK(response))throw new Error(responseError(response,'Could not load records'));
-  myRows=r.records||response.records||[];
-  renderMine();
- }catch(e){
-  document.getElementById('records').innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';
-  if(e.message.toLowerCase().includes('session'))logout();
- }
-}
+
 function periodRows(rows){
  return rows.filter(r=>{
   const day=Number(String(r.date||'').slice(8,10));
   return selectedPeriod===1?day<=15:day>=16;
  });
 }
+
+async function loadMine(){
+ if(!current||!sessionToken)return;
+
+ try{
+  const response=await api({
+   action:'records',
+   token:sessionToken,
+   month:currentMonth
+  });
+
+  if(!responseOK(response)){
+   throw new Error(responseError(response,'Could not load records'));
+  }
+
+  myRows=response.records||[];
+  renderMine();
+
+ }catch(e){
+  document.getElementById('records').innerHTML=
+   '<div class="empty">'+escapeHtml(e.message)+'</div>';
+  document.getElementById('periodTotal').textContent='Rs. 0';
+  document.getElementById('shiftTotal').textContent='—';
+  document.getElementById('dayTotal').textContent='—';
+  document.getElementById('periodLabel').textContent='Unable to load attendance';
+  /* Keep the user logged in so a temporary connection issue cannot log them out. */
+ }
+}
+
 function renderMine(){
  const rows=periodRows(myRows);
  const completed=rows.filter(r=>r.status==='DONE');
  const total=completed.reduce((s,r)=>s+Number(r.pay||0),0);
+
  document.getElementById('periodTotal').textContent=money(total);
- document.getElementById('periodLabel').textContent=selectedPeriod===1?'Days 01 – 15':'Days 16 – Month End';
+ document.getElementById('periodLabel').textContent=
+  selectedPeriod===1?'Days 01 – 15':'Days 16 – Month End';
+
  document.getElementById('shiftTotal').textContent=completed.length;
  document.getElementById('dayTotal').textContent=completed.length;
- document.getElementById('calendarTotal').textContent=money(total);
- document.getElementById('calendarTotalLabel').textContent=selectedPeriod===1?'01 – 15 PERIOD TOTAL':'16 – END PERIOD TOTAL';
- drawCalendar(rows);
- document.getElementById('records').innerHTML=rows.slice().reverse().map(r=>recordHTML(r,false)).join('')||'<div class="empty">No attendance records in this period.</div>';
-}
-function drawCalendar(rows){
- const year=Number(currentMonth.slice(0,4)),month=Number(currentMonth.slice(5,7));
- const first=selectedPeriod===1?1:16,last=selectedPeriod===1?15:new Date(year,month,0).getDate();
- const map={};rows.forEach(r=>map[r.date]=r);
- let html='';
- for(let day=first;day<=last;day++){
-  const date=currentMonth+'-'+String(day).padStart(2,'0');
-  const weekday=new Date(year,month-1,day).toLocaleDateString('en-US',{weekday:'short'});
-  const r=map[date],done=r&&r.status==='DONE',pending=r&&r.status==='OPEN';
-  html+=`<div class="day ${done?'done':''} ${pending?'pending':''} ${date===localDate()?'today':''}">
-  <div class="weekday">${weekday.toUpperCase()}</div><div class="number">${String(day).padStart(2,'0')}</div>
-  <div class="paylabel">${r?'DAILY PAY':'NO ATTENDANCE'}</div>
-  <div class="pay">${r?money(r.pay):'—'}</div><div class="mark">${done?'✓':pending?'◷':'○'}</div></div>`;
- }
- document.getElementById('calendar').innerHTML=html;
-}
-function recordHTML(r,admin){
- return `<div class="record"><div class="recordTop"><div>
- <div class="recordName">${admin?escapeHtml(r.staffName)+' · '+escapeHtml(r.staffId):escapeHtml(r.date)}</div>
- <div class="recordMeta">${escapeHtml(r.date)} · ${escapeHtml(r.shift||'Pending')}</div></div>
- <div class="recordPay">${money(r.pay)}</div></div>
- <div class="recordTimes">IN ${escapeHtml(r.inTime||'—')} · OUT ${escapeHtml(r.outTime||'Pending')}
- ${r.outDate&&r.outDate!==r.date?' · OUT DATE '+escapeHtml(r.outDate):''}</div>
- ${admin?`<button class="editBtn" onclick="openEdit(${Number(r.rowNumber)})">✎ EDIT ATTENDANCE</button>`:''}</div>`;
+
+ document.getElementById('records').innerHTML=
+  rows.slice().reverse().map(r=>recordHTML(r,false)).join('')||
+  '<div class="empty">No attendance records in this period.</div>';
 }
 
-/* PUNCH */
+function recordHTML(r,admin){
+ return `<div class="record">
+  <div class="recordTop">
+   <div>
+    <div class="recordName">${admin?escapeHtml(r.staffName)+' · '+escapeHtml(r.staffId):escapeHtml(r.date)}</div>
+    <div class="recordMeta">${escapeHtml(r.date)} · ${escapeHtml(r.shift||'Pending')}</div>
+   </div>
+   <div class="recordPay">${money(r.pay)}</div>
+  </div>
+  <div class="recordTimes">
+   IN ${escapeHtml(r.inTime||'—')} · OUT ${escapeHtml(r.outTime||'Pending')}
+   ${r.outDate&&r.outDate!==r.date?' · OUT DATE '+escapeHtml(r.outDate):''}
+  </div>
+  ${admin?`<button class="editBtn" onclick="openEdit(${Number(r.rowNumber)})">✎ EDIT ATTENDANCE</button>`:''}
+ </div>`;
+}
+
+/* PUNCH IN / OUT */
 async function punch(){
- if(!current)return;
- const buttons=[document.getElementById('inButton'),document.getElementById('outButton')];
- buttons.forEach(b=>{b.disabled=true;b.classList.add('scanning')});
- const msg=document.getElementById('punchMsg');msg.textContent='Recording attendance...';
+ if(!current||!sessionToken)return;
+
+ const buttons=[
+  document.getElementById('inButton'),
+  document.getElementById('outButton')
+ ];
+
+ buttons.forEach(b=>{
+  b.disabled=true;
+  b.classList.add('scanning');
+ });
+
+ const msg=document.getElementById('punchMsg');
+ msg.textContent='Recording attendance...';
+
  try{
   const response=await api({action:'punch',token:sessionToken});
-  const r=unwrapResponse(response);
-  if(!responseOK(response))throw new Error(responseError(response,'Punch failed'));
-  msg.textContent=(r.message||response.message||'Attendance recorded')+
-   ((r.type||response.type)==='OUT'?' · '+(r.shift||response.shift||'')+' · '+money(r.pay??response.pay):'');
-  sayThankYou();await loadMine();
- }catch(e){msg.textContent=e.message}
- finally{buttons.forEach(b=>{b.disabled=false;b.classList.remove('scanning')})}
+
+  if(!responseOK(response)){
+   throw new Error(responseError(response,'Punch failed'));
+  }
+
+  msg.textContent=(response.message||'Attendance recorded')+
+   (response.type==='OUT'?' · '+(response.shift||'')+' · '+money(response.pay):'');
+
+  sayThankYou();
+  await loadMine();
+
+ }catch(e){
+  msg.textContent=e.message;
+ }finally{
+  buttons.forEach(b=>{
+   b.disabled=false;
+   b.classList.remove('scanning');
+  });
+ }
 }
+
 function sayThankYou(){
  if(!('speechSynthesis'in window))return;
  speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance('Thank you');u.lang='en-US';u.rate=.9;u.pitch=1.15;
+ const u=new SpeechSynthesisUtterance('Thank you');
+ u.lang='en-US';
+ u.rate=.9;
+ u.pitch=1.15;
  speechSynthesis.speak(u);
 }
 
 /* ADMIN */
 function showTab(tab){
  if(tab==='admin'&&(!current||!current.admin))return;
+
  const mine=tab==='mine';
  document.getElementById('mineView').classList.toggle('hidden',!mine);
  document.getElementById('adminView').classList.toggle('hidden',mine);
  document.getElementById('myTab').classList.toggle('active',mine);
  document.getElementById('adminTab').classList.toggle('active',!mine);
+
  if(!mine)loadAdmin();
 }
+
 async function loadAdmin(){
- if(!current||!current.admin)return;
- const month=document.getElementById('adminMonth').value;if(!month)return;
+ if(!current||!current.admin||!sessionToken)return;
+
+ const month=document.getElementById('adminMonth').value;
+ if(!month)return;
+
  try{
-  const response=await api({action:'allRecords',token:sessionToken,month,staffId:document.getElementById('staffFilter').value});
-  const r=unwrapResponse(response);
-  if(!responseOK(response))throw new Error(responseError(response,'Could not load admin records'));
-  adminRows=r.records||response.records||[];
+  const response=await api({
+   action:'allRecords',
+   token:sessionToken,
+   month:month,
+   staffId:document.getElementById('staffFilter').value
+  });
+
+  if(!responseOK(response)){
+   throw new Error(responseError(response,'Could not load admin records'));
+  }
+
+  adminRows=response.records||[];
   renderAdmin();
- }catch(e){document.getElementById('adminRecords').innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>'}
+
+ }catch(e){
+  document.getElementById('adminRecords').innerHTML=
+   '<div class="empty">'+escapeHtml(e.message)+'</div>';
+ }
 }
+
 function renderAdmin(){
  const filter=document.getElementById('staffFilter').value;
  const rows=adminRows.filter(r=>filter==='ALL'||String(r.staffId)===filter);
+
  document.getElementById('adminCount').textContent=rows.length;
- document.getElementById('adminTotal').textContent=money(rows.reduce((s,r)=>s+Number(r.pay||0),0));
- document.getElementById('adminRecords').innerHTML=rows.slice().reverse().map(r=>recordHTML(r,true)).join('')||'<div class="empty">No staff attendance records.</div>';
+ document.getElementById('adminTotal').textContent=
+  money(rows.reduce((s,r)=>s+Number(r.pay||0),0));
+
+ document.getElementById('adminRecords').innerHTML=
+  rows.slice().reverse().map(r=>recordHTML(r,true)).join('')||
+  '<div class="empty">No staff attendance records.</div>';
 }
 
 /* ADD PAST ATTENDANCE */
 function startAdd(){
  if(!current||!current.admin)return;
+
  document.getElementById('addStaff').value='3108';
  document.getElementById('addDate').value=localDate();
  document.getElementById('addIn').value='07:45';
@@ -582,43 +630,96 @@ function startAdd(){
  document.getElementById('addPreview').textContent='Enter IN and OUT times';
  document.getElementById('addMsg').textContent='';
  document.getElementById('addModal').classList.remove('hidden');
+
  previewAddedShift();
 }
-function closeAdd(){document.getElementById('addModal').classList.add('hidden')}
-function previewAddedShift(){
- const i=document.getElementById('addIn').value,o=document.getElementById('addOut').value;
- const id=document.getElementById('addStaff').value,preview=document.getElementById('addPreview');
- if(!i||!o){preview.textContent='Enter IN and OUT times';return}
- const [ih,im]=i.split(':').map(Number),[oh,om]=o.split(':').map(Number);
- const overnight=oh*60+om<=ih*60+im;
- let shift=ih>=18?(overnight?'Night':'Evening'):(overnight?'Day + Night':'Day');
- const manager=id==='3108'||id==='3826';
- const rates=manager?{Day:2050,Evening:2300,Night:3100}:{Day:1550,Evening:1650,Night:2250};
- const pay=shift==='Day + Night'?rates.Day+rates.Night:rates[shift];
- preview.innerHTML='SHIFT: '+escapeHtml(shift)+(overnight?' · OUT NEXT DAY':' · SAME DAY')+'<strong>'+money(pay)+'</strong>';
+
+function closeAdd(){
+ document.getElementById('addModal').classList.add('hidden');
 }
+
+function previewAddedShift(){
+ const i=document.getElementById('addIn').value;
+ const o=document.getElementById('addOut').value;
+ const id=document.getElementById('addStaff').value;
+ const preview=document.getElementById('addPreview');
+
+ if(!i||!o){
+  preview.textContent='Enter IN and OUT times';
+  return;
+ }
+
+ const [ih,im]=i.split(':').map(Number);
+ const [oh,om]=o.split(':').map(Number);
+ const overnight=oh*60+om<=ih*60+im;
+
+ let shift=ih>=18?(overnight?'Night':'Evening'):(overnight?'Day + Night':'Day');
+
+ const manager=id==='3108'||id==='3826';
+ const rates=manager?
+  {Day:2050,Evening:2300,Night:3100}:
+  {Day:1550,Evening:1650,Night:2250};
+
+ const pay=shift==='Day + Night'?rates.Day+rates.Night:rates[shift];
+
+ preview.innerHTML='SHIFT: '+escapeHtml(shift)+
+  (overnight?' · OUT NEXT DAY':' · SAME DAY')+
+  '<strong>'+money(pay)+'</strong>';
+}
+
 document.getElementById('addStaff').addEventListener('change',previewAddedShift);
 document.getElementById('addIn').addEventListener('change',previewAddedShift);
 document.getElementById('addOut').addEventListener('change',previewAddedShift);
+
 async function saveAdd(){
- const p={action:'addRecord',token:sessionToken,staffId:document.getElementById('addStaff').value,date:document.getElementById('addDate').value,inTime:document.getElementById('addIn').value,outTime:document.getElementById('addOut').value};
- const msg=document.getElementById('addMsg'),btn=document.getElementById('addSaveBtn');
- if(!p.date||!p.inTime||!p.outTime){msg.textContent='Complete all fields';return}
- btn.disabled=true;btn.textContent='SAVING...';msg.textContent='Saving attendance...';
+ const p={
+  action:'addRecord',
+  token:sessionToken,
+  staffId:document.getElementById('addStaff').value,
+  date:document.getElementById('addDate').value,
+  inTime:document.getElementById('addIn').value,
+  outTime:document.getElementById('addOut').value
+ };
+
+ const msg=document.getElementById('addMsg');
+ const btn=document.getElementById('addSaveBtn');
+
+ if(!p.date||!p.inTime||!p.outTime){
+  msg.textContent='Complete all fields';
+  return;
+ }
+
+ btn.disabled=true;
+ btn.textContent='SAVING...';
+ msg.textContent='Saving attendance...';
+
  try{
   const response=await api(p);
-  const r=unwrapResponse(response);
-  if(!responseOK(response))throw new Error(responseError(response,'Save failed'));
-  msg.textContent='✓ '+(r.message||response.message||'Saved successfully');
-  await loadAdmin();await loadMine();setTimeout(closeAdd,800);
- }catch(e){msg.textContent=e.message}
- finally{btn.disabled=false;btn.textContent='SAVE ATTENDANCE'}
+
+  if(!responseOK(response)){
+   throw new Error(responseError(response,'Save failed'));
+  }
+
+  msg.textContent='✓ '+(response.message||'Saved successfully');
+  await loadAdmin();
+  await loadMine();
+  setTimeout(closeAdd,800);
+
+ }catch(e){
+  msg.textContent=e.message;
+ }finally{
+  btn.disabled=false;
+  btn.textContent='SAVE ATTENDANCE';
+ }
 }
 
-/* EDIT */
+/* EDIT ATTENDANCE */
 function openEdit(rowNumber){
  if(!current||!current.admin)return;
- const r=adminRows.find(x=>Number(x.rowNumber)===Number(rowNumber));if(!r)return;
+
+ const r=adminRows.find(x=>Number(x.rowNumber)===Number(rowNumber));
+ if(!r)return;
+
  document.getElementById('editRow').value=r.rowNumber;
  document.getElementById('editName').value=r.staffName+' · '+r.staffId;
  document.getElementById('editDate').value=r.date;
@@ -627,28 +728,52 @@ function openEdit(rowNumber){
  document.getElementById('editMsg').textContent='';
  document.getElementById('editModal').classList.remove('hidden');
 }
-function closeEdit(){document.getElementById('editModal').classList.add('hidden')}
+
+function closeEdit(){
+ document.getElementById('editModal').classList.add('hidden');
+}
+
 async function saveEdit(){
  const rowNumber=Number(document.getElementById('editRow').value);
- const p={action:'editRecord',token:sessionToken,rowNumber,
-  staffId:adminRows.find(r=>Number(r.rowNumber)===rowNumber)?.staffId,
+ const oldRecord=adminRows.find(r=>Number(r.rowNumber)===rowNumber);
+
+ if(!oldRecord)return;
+
+ const p={
+  action:'editRecord',
+  token:sessionToken,
+  rowNumber:rowNumber,
+  staffId:oldRecord.staffId,
   date:document.getElementById('editDate').value,
   inTime:document.getElementById('editIn').value,
-  outTime:document.getElementById('editOut').value};
- const msg=document.getElementById('editMsg');msg.textContent='Saving...';
+  outTime:document.getElementById('editOut').value
+ };
+
+ const msg=document.getElementById('editMsg');
+ msg.textContent='Saving...';
+
  try{
   const response=await api(p);
-  const r=unwrapResponse(response);
-  if(!responseOK(response))throw new Error(responseError(response,'Update failed'));
-  msg.textContent='✓ '+(r.message||response.message||'Updated successfully');
-  await loadAdmin();await loadMine();setTimeout(closeEdit,800);
- }catch(e){msg.textContent=e.message}
+
+  if(!responseOK(response)){
+   throw new Error(responseError(response,'Update failed'));
+  }
+
+  msg.textContent='✓ '+(response.message||'Updated successfully');
+  await loadAdmin();
+  await loadMine();
+  setTimeout(closeEdit,800);
+
+ }catch(e){
+  msg.textContent=e.message;
+ }
 }
 
 /* RESTORE SESSION */
 try{
  const savedStaff=sessionStorage.getItem('pasinduStaff');
  const savedToken=sessionStorage.getItem('pasinduToken');
+
  if(savedStaff&&savedToken){
   current=JSON.parse(savedStaff);
   sessionToken=savedToken;
