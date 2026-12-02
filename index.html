@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -131,12 +130,10 @@ button{cursor:pointer;color:white}
   <div><div class="logo">PASINDU<span>.</span></div><div class="sub">ATTENDANCE MANAGEMENT</div></div>
   <div class="live"><i class="dot"></i>LIVE SYSTEM</div>
  </div>
-
  <div class="tabs">
   <button class="tab active" id="myTab" onclick="showTab('mine')">MY ATTENDANCE</button>
   <button class="tab hidden" id="adminTab" onclick="showTab('admin')">♙ ADMIN PANEL</button>
  </div>
-
  <div id="mineView">
   <div class="panel">
    <div class="welcome">WELCOME BACK</div>
@@ -147,28 +144,23 @@ button{cursor:pointer;color:white}
     <div class="clockDate" id="dashboardClockDate">SRI LANKA TIME</div>
    </div>
   </div>
-
   <div class="hero">
    <small>PERIOD TOTAL EARNINGS</small>
    <div class="heroAmount" id="periodTotal">Rs. 0</div>
    <div class="heroFoot" id="periodLabel">Days 01 – 15</div>
   </div>
-
   <div class="monthRow">
    <label>SELECT MONTH</label>
    <input type="month" id="myMonth" class="field" onchange="changeMyMonth()">
   </div>
-
   <div class="periods">
    <button class="period active" id="p1" onclick="setPeriod(1)">01 – 15</button>
    <button class="period" id="p2" onclick="setPeriod(2)">16 – END</button>
   </div>
-
   <div class="stats">
    <div class="stat"><small>TOTAL SHIFTS</small><strong class="cyan" id="shiftTotal">0</strong></div>
    <div class="stat"><small>WORKING DAYS</small><strong class="purple" id="dayTotal">0</strong></div>
   </div>
-
   <div class="section">ATTENDANCE ACTIONS</div>
   <div class="panel">
    <div class="meta">Touch fingerprint to mark attendance</div>
@@ -192,7 +184,6 @@ button{cursor:pointer;color:white}
    </div>
    <div id="punchMsg" class="msg"></div>
   </div>
-
   <div class="section">15 DAY ATTENDANCE CALENDAR</div>
   <div class="panel">
    <div class="calendar" id="calendar"></div>
@@ -202,11 +193,9 @@ button{cursor:pointer;color:white}
     <strong id="calendarTotal">Rs. 0</strong>
    </div>
   </div>
-
   <div class="section">ATTENDANCE HISTORY</div>
   <div id="records"></div>
  </div>
-
  <div id="adminView" class="hidden">
   <div class="adminHeading">✦ ADMIN CONTROL PANEL</div>
   <div class="panel">
@@ -214,7 +203,7 @@ button{cursor:pointer;color:white}
    <input type="month" id="adminMonth" class="field" onchange="loadAdmin()">
    <button class="primary" onclick="startAdd()">＋ ADD PAST ATTENDANCE</button>
    <div class="section">SELECT STAFF MEMBER</div>
-   <select id="staffFilter" class="field" onchange="renderAdmin()">
+   <select id="staffFilter" class="field" onchange="loadAdmin()">
     <option value="ALL">ALL STAFF</option>
     <option value="3108">Banusha</option>
     <option value="3826">Pasindu</option>
@@ -290,16 +279,56 @@ function updateLiveClock(){
 }
 updateLiveClock();setInterval(updateLiveClock,1000);
 
-/* JSONP CONNECTION */
+/* IMPROVED JSONP CONNECTION */
 function api(data){
  return new Promise((resolve,reject)=>{
   const cb='pasinduCallback_'+Date.now()+'_'+Math.floor(Math.random()*100000);
   const script=document.createElement('script');
-  const timer=setTimeout(()=>{delete window[cb];script.remove();reject(new Error('Connection timeout'))},20000);
-  window[cb]=function(result){clearTimeout(timer);delete window[cb];script.remove();resolve(result)};
-  script.onerror=function(){clearTimeout(timer);delete window[cb];script.remove();reject(new Error('Server connection failed'))};
-  script.src=API_URL+'?payload='+encodeURIComponent(JSON.stringify(data))+'&callback='+cb+'&_='+Date.now();
-  document.body.appendChild(script);
+  let finished=false;
+
+  function cleanup(){
+   if(finished)return;
+   finished=true;
+   clearTimeout(timer);
+   delete window[cb];
+   script.onload=null;
+   script.onerror=null;
+   if(script.parentNode)script.parentNode.removeChild(script);
+  }
+
+  const timer=setTimeout(()=>{
+   cleanup();
+   reject(new Error('Connection timeout. Check Apps Script deployment access.'));
+  },20000);
+
+  window[cb]=function(result){
+   cleanup();
+   if(!result||typeof result!=='object'){
+    reject(new Error('Invalid server response'));
+    return;
+   }
+   resolve(result);
+  };
+
+  script.async=true;
+  script.onload=function(){
+   if(!finished){
+    cleanup();
+    reject(new Error('Server loaded but did not return a valid login response.'));
+   }
+  };
+
+  script.onerror=function(){
+   cleanup();
+   reject(new Error('Server connection failed. Check internet and Apps Script deployment.'));
+  };
+
+  script.src=API_URL+
+   '?payload='+encodeURIComponent(JSON.stringify(data))+
+   '&callback='+encodeURIComponent(cb)+
+   '&_='+Date.now();
+
+  document.head.appendChild(script);
  });
 }
 
@@ -313,6 +342,7 @@ async function login(){
  try{
   const r=await api({action:'login',id,password});
   if(!r.ok)throw new Error(r.error||'Login failed');
+  if(!r.user||!r.token)throw new Error('Invalid login response from server');
   current=r.user;sessionToken=r.token;
   sessionStorage.setItem('pasinduStaff',JSON.stringify(current));
   sessionStorage.setItem('pasinduToken',sessionToken);
@@ -484,6 +514,8 @@ function previewAddedShift(){
  preview.innerHTML='SHIFT: '+escapeHtml(shift)+(overnight?' · OUT NEXT DAY':' · SAME DAY')+'<strong>'+money(pay)+'</strong>';
 }
 document.getElementById('addStaff').addEventListener('change',previewAddedShift);
+document.getElementById('addIn').addEventListener('change',previewAddedShift);
+document.getElementById('addOut').addEventListener('change',previewAddedShift);
 async function saveAdd(){
  const p={action:'addRecord',token:sessionToken,staffId:document.getElementById('addStaff').value,date:document.getElementById('addDate').value,inTime:document.getElementById('addIn').value,outTime:document.getElementById('addOut').value};
  const msg=document.getElementById('addMsg'),btn=document.getElementById('addSaveBtn');
@@ -531,3 +563,4 @@ try{
 </script>
 </body>
 </html>
+
