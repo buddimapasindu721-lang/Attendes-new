@@ -279,12 +279,16 @@ function updateLiveClock(){
 }
 updateLiveClock();setInterval(updateLiveClock,1000);
 
-/* IMPROVED JSONP CONNECTION */
+/* JSONP CONNECTION */
 function api(data){
  return new Promise((resolve,reject)=>{
   const cb='pasinduCallback_'+Date.now()+'_'+Math.floor(Math.random()*100000);
   const script=document.createElement('script');
   let finished=false;
+  const timer=setTimeout(()=>{
+   cleanup();
+   reject(new Error('Connection timeout. Check Apps Script deployment access.'));
+  },20000);
 
   function cleanup(){
    if(finished)return;
@@ -295,11 +299,6 @@ function api(data){
    script.onerror=null;
    if(script.parentNode)script.parentNode.removeChild(script);
   }
-
-  const timer=setTimeout(()=>{
-   cleanup();
-   reject(new Error('Connection timeout. Check Apps Script deployment access.'));
-  },20000);
 
   window[cb]=function(result){
    cleanup();
@@ -314,22 +313,78 @@ function api(data){
   script.onload=function(){
    if(!finished){
     cleanup();
-    reject(new Error('Server loaded but did not return a valid login response.'));
+    reject(new Error('Server loaded but did not return a valid response.'));
    }
   };
-
   script.onerror=function(){
    cleanup();
    reject(new Error('Server connection failed. Check internet and Apps Script deployment.'));
   };
-
   script.src=API_URL+
    '?payload='+encodeURIComponent(JSON.stringify(data))+
    '&callback='+encodeURIComponent(cb)+
    '&_='+Date.now();
-
   document.head.appendChild(script);
  });
+}
+
+/* RESPONSE COMPATIBILITY */
+function unwrapResponse(response){
+ let r=response;
+ for(let i=0;i<3;i++){
+  if(!r||typeof r!=='object')break;
+  if(r.data&&typeof r.data==='object')r=r.data;
+  else if(r.result&&typeof r.result==='object')r=r.result;
+  else if(r.response&&typeof r.response==='object')r=r.response;
+  else break;
+ }
+ return r||{};
+}
+function getLoginUser(response){
+ const r=unwrapResponse(response);
+ let user=r.user||r.staff||r.employee||r.profile||r.account||
+          response.user||response.staff||response.employee||
+          response.profile||response.account||null;
+
+ if(!user&&(
+  r.name||r.fullName||r.employeeName||r.staffName||
+  r.position||r.role||r.employeeId||r.staffId
+  ))user=r;
+
+ if(!user||typeof user!=='object')return null;
+
+ const id=user.id??user.employeeId??user.staffId??user.empId??user.number??'';
+ const name=user.name??user.fullName??user.employeeName??user.staffName??user.displayName??'';
+ const position=user.position??user.jobTitle??user.designation??user.role??'Staff';
+ const adminValue=user.admin??user.isAdmin??user.is_admin??user.adminAccess??user.isAdminUser??false;
+ const admin=adminValue===true||adminValue===1||
+  String(adminValue).toLowerCase()==='true'||
+  String(adminValue).toLowerCase()==='yes'||
+  String(user.role||'').toLowerCase()==='admin';
+
+ return { ...user,id:String(id),name:String(name||'Staff'),position:String(position),admin };
+}
+function getLoginToken(response){
+ const r=unwrapResponse(response);
+ const session=r.session&&typeof r.session==='object'?r.session:{};
+ const auth=r.auth&&typeof r.auth==='object'?r.auth:{};
+ return r.token||r.sessionToken||r.authToken||r.accessToken||
+        r.session_id||r.sessionId||r.key||
+        session.token||session.sessionToken||session.id||
+        auth.token||auth.accessToken||
+        response.token||response.sessionToken||response.authToken||
+        response.accessToken||'';
+}
+function responseOK(response){
+ const r=unwrapResponse(response);
+ if(r.ok===true||r.success===true||r.status==='success')return true;
+ if(response.ok===true||response.success===true||response.status==='success')return true;
+ return false;
+}
+function responseError(response,fallback){
+ const r=unwrapResponse(response);
+ return r.error||r.message||r.msg||
+        response.error||response.message||fallback;
 }
 
 /* LOGIN */
@@ -339,16 +394,38 @@ async function login(){
  const msg=document.getElementById('loginMsg'),btn=document.getElementById('loginBtn');
  if(!id||!password){msg.textContent='Enter employee number and password';return}
  btn.disabled=true;btn.textContent='CHECKING...';msg.textContent='Connecting...';
+
  try{
-  const r=await api({action:'login',id,password});
-  if(!r.ok)throw new Error(r.error||'Login failed');
-  if(!r.user||!r.token)throw new Error('Invalid login response from server');
-  current=r.user;sessionToken=r.token;
+  const response=await api({action:'login',id,password});
+  const r=unwrapResponse(response);
+
+  if(!responseOK(response)){
+   throw new Error(responseError(response,'Login failed. Check employee number and password.'));
+  }
+
+  const user=getLoginUser(response);
+  const token=getLoginToken(response);
+
+  if(!user){
+   throw new Error('Login accepted, but employee details were not returned by the server.');
+  }
+  if(!token){
+   throw new Error('Login accepted, but session token was not returned. The backend login response must include a token.');
+  }
+
+  current=user;
+  sessionToken=String(token);
+
   sessionStorage.setItem('pasinduStaff',JSON.stringify(current));
   sessionStorage.setItem('pasinduToken',sessionToken);
   openApp();
- }catch(e){msg.textContent=e.message}
- finally{btn.disabled=false;btn.textContent='LOGIN TO SYSTEM →'}
+
+ }catch(e){
+  msg.textContent=e.message||'Login failed';
+ }finally{
+  btn.disabled=false;
+  btn.textContent='LOGIN TO SYSTEM →';
+ }
 }
 document.getElementById('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 document.getElementById('loginId').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('loginPassword').focus()});
@@ -357,15 +434,16 @@ function openApp(){
  if(!current||!sessionToken)return;
  document.getElementById('loginScreen').classList.add('hidden');
  document.getElementById('mainScreen').classList.remove('hidden');
- document.getElementById('staffName').textContent=current.name;
- document.getElementById('staffMeta').textContent=current.position+' · Employee '+current.id;
+ document.getElementById('staffName').textContent=current.name||'Staff';
+ document.getElementById('staffMeta').textContent=(current.position||'Staff')+' · Employee '+(current.id||'');
  document.getElementById('myMonth').value=currentMonth;
  document.getElementById('adminMonth').value=currentMonth;
  document.getElementById('adminTab').classList.toggle('hidden',!current.admin);
  loadMine();showTab('mine');
 }
 function logout(){
- sessionStorage.removeItem('pasinduStaff');sessionStorage.removeItem('pasinduToken');
+ sessionStorage.removeItem('pasinduStaff');
+ sessionStorage.removeItem('pasinduToken');
  current=null;sessionToken='';myRows=[];adminRows=[];
  document.getElementById('mainScreen').classList.add('hidden');
  document.getElementById('loginScreen').classList.remove('hidden');
@@ -387,9 +465,11 @@ function setPeriod(n){
 async function loadMine(){
  if(!current)return;
  try{
-  const r=await api({action:'records',token:sessionToken,month:currentMonth});
-  if(!r.ok)throw new Error(r.error||'Could not load records');
-  myRows=r.records||[];renderMine();
+  const response=await api({action:'records',token:sessionToken,month:currentMonth});
+  const r=unwrapResponse(response);
+  if(!responseOK(response))throw new Error(responseError(response,'Could not load records'));
+  myRows=r.records||response.records||[];
+  renderMine();
  }catch(e){
   document.getElementById('records').innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>';
   if(e.message.toLowerCase().includes('session'))logout();
@@ -397,7 +477,7 @@ async function loadMine(){
 }
 function periodRows(rows){
  return rows.filter(r=>{
-  const day=Number(r.date.slice(8,10));
+  const day=Number(String(r.date||'').slice(8,10));
   return selectedPeriod===1?day<=15:day>=16;
  });
 }
@@ -440,16 +520,18 @@ function recordHTML(r,admin){
  ${admin?`<button class="editBtn" onclick="openEdit(${Number(r.rowNumber)})">✎ EDIT ATTENDANCE</button>`:''}</div>`;
 }
 
-/* PUNCH - SERVER AUTOMATICALLY DECIDES IN OR OUT */
+/* PUNCH */
 async function punch(){
  if(!current)return;
  const buttons=[document.getElementById('inButton'),document.getElementById('outButton')];
  buttons.forEach(b=>{b.disabled=true;b.classList.add('scanning')});
  const msg=document.getElementById('punchMsg');msg.textContent='Recording attendance...';
  try{
-  const r=await api({action:'punch',token:sessionToken});
-  if(!r.ok)throw new Error(r.error||'Punch failed');
-  msg.textContent=r.message+(r.type==='OUT'?' · '+(r.shift||'')+' · '+money(r.pay):'');
+  const response=await api({action:'punch',token:sessionToken});
+  const r=unwrapResponse(response);
+  if(!responseOK(response))throw new Error(responseError(response,'Punch failed'));
+  msg.textContent=(r.message||response.message||'Attendance recorded')+
+   ((r.type||response.type)==='OUT'?' · '+(r.shift||response.shift||'')+' · '+money(r.pay??response.pay):'');
   sayThankYou();await loadMine();
  }catch(e){msg.textContent=e.message}
  finally{buttons.forEach(b=>{b.disabled=false;b.classList.remove('scanning')})}
@@ -475,14 +557,16 @@ async function loadAdmin(){
  if(!current||!current.admin)return;
  const month=document.getElementById('adminMonth').value;if(!month)return;
  try{
-  const r=await api({action:'allRecords',token:sessionToken,month,staffId:document.getElementById('staffFilter').value});
-  if(!r.ok)throw new Error(r.error||'Could not load admin records');
-  adminRows=r.records||[];renderAdmin();
+  const response=await api({action:'allRecords',token:sessionToken,month,staffId:document.getElementById('staffFilter').value});
+  const r=unwrapResponse(response);
+  if(!responseOK(response))throw new Error(responseError(response,'Could not load admin records'));
+  adminRows=r.records||response.records||[];
+  renderAdmin();
  }catch(e){document.getElementById('adminRecords').innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>'}
 }
 function renderAdmin(){
  const filter=document.getElementById('staffFilter').value;
- const rows=adminRows.filter(r=>filter==='ALL'||r.staffId===filter);
+ const rows=adminRows.filter(r=>filter==='ALL'||String(r.staffId)===filter);
  document.getElementById('adminCount').textContent=rows.length;
  document.getElementById('adminTotal').textContent=money(rows.reduce((s,r)=>s+Number(r.pay||0),0));
  document.getElementById('adminRecords').innerHTML=rows.slice().reverse().map(r=>recordHTML(r,true)).join('')||'<div class="empty">No staff attendance records.</div>';
@@ -522,9 +606,10 @@ async function saveAdd(){
  if(!p.date||!p.inTime||!p.outTime){msg.textContent='Complete all fields';return}
  btn.disabled=true;btn.textContent='SAVING...';msg.textContent='Saving attendance...';
  try{
-  const r=await api(p);
-  if(!r.ok)throw new Error(r.error||'Save failed');
-  msg.textContent='✓ '+(r.message||'Saved successfully');
+  const response=await api(p);
+  const r=unwrapResponse(response);
+  if(!responseOK(response))throw new Error(responseError(response,'Save failed'));
+  msg.textContent='✓ '+(r.message||response.message||'Saved successfully');
   await loadAdmin();await loadMine();setTimeout(closeAdd,800);
  }catch(e){msg.textContent=e.message}
  finally{btn.disabled=false;btn.textContent='SAVE ATTENDANCE'}
@@ -544,12 +629,18 @@ function openEdit(rowNumber){
 }
 function closeEdit(){document.getElementById('editModal').classList.add('hidden')}
 async function saveEdit(){
- const p={action:'editRecord',token:sessionToken,rowNumber:Number(document.getElementById('editRow').value),staffId:adminRows.find(r=>Number(r.rowNumber)===Number(document.getElementById('editRow').value))?.staffId,date:document.getElementById('editDate').value,inTime:document.getElementById('editIn').value,outTime:document.getElementById('editOut').value};
+ const rowNumber=Number(document.getElementById('editRow').value);
+ const p={action:'editRecord',token:sessionToken,rowNumber,
+  staffId:adminRows.find(r=>Number(r.rowNumber)===rowNumber)?.staffId,
+  date:document.getElementById('editDate').value,
+  inTime:document.getElementById('editIn').value,
+  outTime:document.getElementById('editOut').value};
  const msg=document.getElementById('editMsg');msg.textContent='Saving...';
  try{
-  const r=await api(p);
-  if(!r.ok)throw new Error(r.error||'Update failed');
-  msg.textContent='✓ '+r.message;
+  const response=await api(p);
+  const r=unwrapResponse(response);
+  if(!responseOK(response))throw new Error(responseError(response,'Update failed'));
+  msg.textContent='✓ '+(r.message||response.message||'Updated successfully');
   await loadAdmin();await loadMine();setTimeout(closeEdit,800);
  }catch(e){msg.textContent=e.message}
 }
@@ -558,9 +649,15 @@ async function saveEdit(){
 try{
  const savedStaff=sessionStorage.getItem('pasinduStaff');
  const savedToken=sessionStorage.getItem('pasinduToken');
- if(savedStaff&&savedToken){current=JSON.parse(savedStaff);sessionToken=savedToken;openApp()}
-}catch(e){sessionStorage.removeItem('pasinduStaff');sessionStorage.removeItem('pasinduToken')}
+ if(savedStaff&&savedToken){
+  current=JSON.parse(savedStaff);
+  sessionToken=savedToken;
+  openApp();
+ }
+}catch(e){
+ sessionStorage.removeItem('pasinduStaff');
+ sessionStorage.removeItem('pasinduToken');
+}
 </script>
 </body>
 </html>
-
